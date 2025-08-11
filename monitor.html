@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Babá Eletrônica - Monitor</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Modo Monitor 📱</h1>
+        <p>Insira o ID do dispositivo Câmera para conectar.</p>
+
+        <div class="controls">
+            <input type="text" id="camera-id-input" placeholder="Cole o ID da câmera aqui">
+            <button id="connect-btn">Conectar</button>
+        </div>
+
+        <div id="status">Aguardando conexão...</div>
+
+        <video id="remoteVideo" autoplay playsinline></video>
+    </div>
+
+    <script>
+        const cameraIdInput = document.getElementById('camera-id-input');
+        const connectBtn = document.getElementById('connect-btn');
+        const remoteVideo = document.getElementById('remoteVideo');
+        const statusDiv = document.getElementById('status');
+
+        const peer = new Peer();
+
+        connectBtn.addEventListener('click', () => {
+            const cameraId = cameraIdInput.value.trim();
+            if (!cameraId) {
+                alert('Por favor, insira o ID da câmera.');
+                return;
+            }
+
+            statusDiv.textContent = `📞 Conectando a ${cameraId}...`;
+
+            // Faz a chamada para o ID da câmera
+            const call = peer.call(cameraId, null); // Enviamos um stream nulo, pois somos apenas o receptor
+
+            // Evento disparado quando recebemos o stream de volta
+            call.on('stream', (remoteStream) => {
+                statusDiv.textContent = "✅ Conectado! Recebendo vídeo.";
+                remoteVideo.srcObject = remoteStream;
+            });
+
+            call.on('close', () => {
+                statusDiv.textContent = "🔴 Câmera desconectada.";
+                remoteVideo.srcObject = null;
+            });
+
+            call.on('error', (err) => {
+                statusDiv.textContent = `❌ Erro na chamada: ${err.message}`;
+            });
+        });
+
+        peer.on('error', (err) => {
+            console.error('Erro no PeerJS: ', err);
+            statusDiv.textContent = `Erro de conexão: ${err.type}. Tente recarregar.`;
+        });
+    </script>
+</body>
+</html>

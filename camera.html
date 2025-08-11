@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Babá Eletrônica - Câmera</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Incluindo a biblioteca PeerJS -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Modo Câmera 📷</h1>
+        <p>Este dispositivo está transmitindo vídeo. Use o ID abaixo no dispositivo monitor.</p>
+        
+        <div id="status">Conectando ao servidor...</div>
+        <div id="peer-id-container">
+            Seu ID de Conexão: <strong id="peer-id">Aguardando...</strong>
+        </div>
+
+        <video id="localVideo" autoplay muted playsinline></video>
+    </div>
+
+    <script>
+        const localVideo = document.getElementById('localVideo');
+        const peerIdSpan = document.getElementById('peer-id');
+        const statusDiv = document.getElementById('status');
+        
+        // Inicializa o PeerJS. Deixar o ID em branco gera um ID aleatório.
+        const peer = new Peer();
+
+        // Evento disparado quando o PeerJS se conecta ao servidor de sinalização
+        peer.on('open', (id) => {
+            statusDiv.textContent = "✅ Conectado e pronto para transmitir!";
+            peerIdSpan.textContent = id;
+            console.log('Meu ID de peer é: ' + id);
+        });
+        
+        // Solicita acesso à câmera e ao microfone
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+            .then(stream => {
+                // Mostra o vídeo local na tela da câmera (opcional, bom para posicionar)
+                localVideo.srcObject = stream;
+
+                // Evento disparado quando o dispositivo monitor tenta se conectar
+                peer.on('call', (call) => {
+                    // Responde à chamada, enviando o nosso stream de vídeo/áudio
+                    call.answer(stream); 
+                    statusDiv.textContent = "🟢 Transmitindo para o monitor!";
+                    
+                    // Quando a chamada é encerrada
+                    call.on('close', () => {
+                        statusDiv.textContent = "🔴 Monitor desconectado.";
+                    });
+                });
+            })
+            .catch(err => {
+                console.error('Falha ao acessar a mídia: ', err);
+                statusDiv.textContent = "❌ Erro! Não foi possível acessar a câmera.";
+            });
+
+        peer.on('error', (err) => {
+            console.error('Erro no PeerJS: ', err);
+            statusDiv.textContent = `Erro de conexão: ${err.type}. Tente recarregar.`;
+        });
+    </script>
+</body>
+</html>
